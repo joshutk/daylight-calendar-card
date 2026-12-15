@@ -159,8 +159,66 @@ export const cardStyles = css`
 
   .content {
     min-height: 200px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     color: var(--primary-text-color);
     position: relative;
+  }
+
+  .action-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 900;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(860px, 94vw);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: var(--card-background-color, #fff);
+    color: var(--primary-text-color);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.1);
+    font-size: calc(0.95em * var(--daylight-font-scale, 1));
+  }
+
+  .action-text {
+    margin-right: auto;
+    padding-right: 12px;
+  }
+
+  .action-text small {
+    display: block;
+    margin-top: 2px;
+    color: var(--secondary-text-color);
+  }
+
+  .action-bar button {
+    font: inherit;
+    font-weight: 500;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
+    color: var(--primary-text-color);
+  }
+
+  .action-bar button.main {
+    background: var(--primary-color, #03a9f4);
+    color: var(--text-primary-color, #fff);
+  }
+
+  .load-notice {
+    margin-top: 8px;
+    font-size: calc(0.8em * var(--daylight-font-scale, 1));
+    color: var(--secondary-text-color);
   }
 
   .placeholder {

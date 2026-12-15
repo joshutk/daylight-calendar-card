@@ -4,6 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { agendaViewStyles } from './styles/agenda-view.styles';
 import type { ProcessedEvent } from './types';
 import { pastelBackground, stripeBackground } from './colors';
+import { ICON_MERGED } from './icons';
 import { isToday, formatTimeRange, formatDayHeader } from './utils';
 
 interface DaySection {
@@ -21,6 +22,7 @@ export class DaylightAgendaView extends LitElement {
   @property({ attribute: false }) events: ProcessedEvent[] = [];
   @property({ attribute: false }) referenceDate: Date = new Date();
   @property({ type: Number }) days = 7;
+  @property({ attribute: false }) selectedIds: string[] = [];
 
   private _buildSections(): DaySection[] {
     const ref = new Date(this.referenceDate);
@@ -94,7 +96,8 @@ export class DaylightAgendaView extends LitElement {
   private _renderEvent(ev: ProcessedEvent) {
     return html`
       <div
-        class="agenda-event"
+        class="agenda-event ${this.selectedIds.includes(ev.id) ? 'selected' : ''}"
+        .daylightEvent=${ev}
         @click=${() => this._fireClick(ev)}
       >
         ${this._renderColorBar(ev)}
@@ -105,6 +108,7 @@ export class DaylightAgendaView extends LitElement {
           </div>
         </div>
         ${this._renderNameChips(ev)}
+        ${ev.mergedWith ? ICON_MERGED : nothing}
       </div>
     `;
   }

@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { HomeAssistant, DaylightCardConfig } from './types';
+import type { HomeAssistant, DaylightCardConfig, MergeCalendarsConfig } from './types';
 
 @customElement('daylight-calendar-card-editor')
 export class DaylightCalendarCardEditor extends LitElement {
@@ -48,6 +48,33 @@ export class DaylightCalendarCardEditor extends LitElement {
 
     // Remove key if value is undefined/default to keep config clean
     const newConfig = { ...this._config, [key]: value };
+    this._config = newConfig;
+    this.dispatchEvent(
+      new CustomEvent('config-changed', {
+        detail: { config: newConfig },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private _mergeChanged(key: keyof MergeCalendarsConfig, ev: CustomEvent): void {
+    ev.stopPropagation();
+    if (!this._config) return;
+    const value = ev.detail.value;
+    const merge: Partial<MergeCalendarsConfig> = { ...this._config.merge_calendars };
+    if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
+      delete merge[key];
+    } else {
+      (merge as Record<string, unknown>)[key] = value;
+    }
+
+    const newConfig = { ...this._config };
+    if (Object.keys(merge).length > 0) {
+      newConfig.merge_calendars = merge as MergeCalendarsConfig;
+    } else {
+      delete newConfig.merge_calendars;
+    }
     this._config = newConfig;
     this.dispatchEvent(
       new CustomEvent('config-changed', {
@@ -187,6 +214,56 @@ export class DaylightCalendarCardEditor extends LitElement {
           .configKey=${'refresh_interval'}
           @value-changed=${this._valueChanged}
         ></ha-selector>
+
+        <!-- Merge Duplicate Appointments -->
+        <ha-expansion-panel .header=${'Merge Duplicate Appointments'} .outlined=${true}>
+          <div class="panel-content">
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Main Calendar'}
+              .helper=${'Its event names are the ones shown on merged events.'}
+              .selector=${{ entity: { domain: 'calendar' } }}
+              .value=${this._config.merge_calendars?.primary}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._mergeChanged('primary', e)}
+            ></ha-selector>
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Calendar to Merge In'}
+              .selector=${{ entity: { domain: 'calendar' } }}
+              .value=${this._config.merge_calendars?.secondary}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._mergeChanged('secondary', e)}
+            ></ha-selector>
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Saved Choices List'}
+              .helper=${'A to-do list, used only for this, that stores choices made from the calendar. Needed for long-press merging and the unmerge buttons.'}
+              .selector=${{ entity: { domain: 'todo' } }}
+              .value=${this._config.merge_calendars?.rules_list}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._mergeChanged('rules_list', e)}
+            ></ha-selector>
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Always Merge'}
+              .helper=${'Main name = other name, e.g. Beth = E.S. The times must still match.'}
+              .selector=${{ text: { multiple: true } }}
+              .value=${this._config.merge_calendars?.always ?? []}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._mergeChanged('always', e)}
+            ></ha-selector>
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Never Merge'}
+              .helper=${'Same format, for pairs the card gets wrong.'}
+              .selector=${{ text: { multiple: true } }}
+              .value=${this._config.merge_calendars?.never ?? []}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._mergeChanged('never', e)}
+            ></ha-selector>
+          </div>
+        </ha-expansion-panel>
 
         <!-- Advanced Section -->
         <ha-expansion-panel .header=${'Advanced'} .outlined=${true}>

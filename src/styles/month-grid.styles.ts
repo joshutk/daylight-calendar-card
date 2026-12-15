@@ -109,8 +109,27 @@ export const monthGridStyles = css`
     transition: filter 0.15s;
   }
 
+  .event-chip.selected {
+    outline: 2px solid var(--primary-color, #03a9f4);
+    outline-offset: -2px;
+  }
+
   .event-chip:hover {
     filter: var(--daylight-tile-hover-filter, brightness(0.92));
+  }
+
+  .chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .merged-icon {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--secondary-text-color);
   }
 
   .more-chip {

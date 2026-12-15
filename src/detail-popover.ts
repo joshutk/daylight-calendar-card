@@ -1,6 +1,8 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { ProcessedEvent } from './types';
+import type { MergeRuleKind } from './merge-rules';
+import { ICON_MERGED } from './icons';
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   weekday: 'short',
@@ -48,6 +50,84 @@ export class DaylightDetailPopover extends LitElement {
       padding: 32px 36px;
       box-sizing: border-box;
       position: relative;
+    }
+
+    .popover.merged {
+      width: min(860px, 92vw);
+    }
+
+    .merged-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-right: 28px;
+      font-size: calc(0.88em * var(--daylight-font-scale, 1));
+      color: var(--secondary-text-color);
+    }
+
+    .merged-icon {
+      width: calc(18px * var(--daylight-font-scale, 1));
+      height: calc(18px * var(--daylight-font-scale, 1));
+      flex-shrink: 0;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .column {
+      min-width: 0;
+      padding-right: 24px;
+    }
+
+    .column + .column {
+      padding: 0 0 0 24px;
+      border-left: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 24px;
+      font-size: calc(0.92em * var(--daylight-font-scale, 1));
+    }
+
+    .actions-label {
+      color: var(--secondary-text-color);
+      margin-right: auto;
+    }
+
+    .actions button {
+      font: inherit;
+      font-weight: 500;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
+      color: var(--primary-text-color);
+    }
+
+    /* Too narrow for two readable columns: stack them */
+    @media (max-width: 560px) {
+      .columns {
+        grid-template-columns: 1fr;
+      }
+
+      .column {
+        padding-right: 0;
+      }
+
+      .column + .column {
+        padding: 20px 0 0;
+        margin-top: 20px;
+        border-left: none;
+        border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
+      }
     }
 
     .close-btn {
@@ -135,12 +215,24 @@ export class DaylightDetailPopover extends LitElement {
   `;
 
   @property({ attribute: false }) event: ProcessedEvent | null = null;
+  /** Whether merge choices can be saved (a to-do list is configured). */
+  @property({ type: Boolean }) canUnmerge = false;
 
   private _close(): void {
     this.dispatchEvent(
       new CustomEvent('popover-close', {
         bubbles: true,
         composed: true,
+      }),
+    );
+  }
+
+  private _unmerge(kind: MergeRuleKind): void {
+    this.dispatchEvent(
+      new CustomEvent('unmerge', {
+        bubbles: true,
+        composed: true,
+        detail: { event: this.event, kind },
       }),
     );
   }
@@ -161,6 +253,44 @@ export class DaylightDetailPopover extends LitElement {
     return ev.start.toLocaleDateString(undefined, DATE_FORMAT);
   }
 
+  private _renderDetails(ev: ProcessedEvent) {
+    return html`
+      <div class="title">${ev.summary}</div>
+      <div class="detail-row">
+        <span class="icon">${ICON_DATE}</span>
+        <span>${this._formatDate(ev)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="icon">${ICON_TIME}</span>
+        <span>${this._formatTimeRange(ev)}</span>
+      </div>
+      ${ev.location
+        ? html`
+            <div class="detail-row">
+              <span class="icon">${ICON_LOCATION}</span>
+              <span>${ev.location}</span>
+            </div>
+          `
+        : nothing}
+      ${ev.description
+        ? html`<div class="description">${ev.description}</div>`
+        : nothing}
+      <div class="calendar-names">
+        ${ev.sharedCalendarNames && ev.sharedCalendarNames.length >= 2
+          ? ev.sharedCalendarNames.map((name, i) => html`
+              <span class="calendar-tag">
+                <span class="tag-dot" style="background: ${ev.sharedColors![i]};"></span>
+                ${name}
+              </span>
+            `)
+          : html`<span class="calendar-tag">
+              <span class="tag-dot" style="background: ${ev.color};"></span>
+              ${ev.calendarName}
+            </span>`}
+      </div>
+    `;
+  }
+
   protected render() {
     if (!this.event) return nothing;
 
@@ -169,43 +299,28 @@ export class DaylightDetailPopover extends LitElement {
     return html`
       <div class="backdrop" @click=${this._onBackdropClick}>
       <div
-        class="popover"
+        class="popover ${ev.mergedWith ? 'merged' : ''}"
         @click=${(e: Event) => e.stopPropagation()}
       >
         <button class="close-btn" @click=${this._close}>&times;</button>
-        <div class="title">${ev.summary}</div>
-        <div class="detail-row">
-          <span class="icon">${ICON_DATE}</span>
-          <span>${this._formatDate(ev)}</span>
-        </div>
-        <div class="detail-row">
-          <span class="icon">${ICON_TIME}</span>
-          <span>${this._formatTimeRange(ev)}</span>
-        </div>
-        ${ev.location
+        ${ev.mergedWith
           ? html`
-              <div class="detail-row">
-                <span class="icon">${ICON_LOCATION}</span>
-                <span>${ev.location}</span>
+              <div class="merged-note">${ICON_MERGED} Merged from two calendars</div>
+              <div class="columns">
+                <div class="column">${this._renderDetails(ev)}</div>
+                <div class="column">${this._renderDetails(ev.mergedWith)}</div>
               </div>
+              ${this.canUnmerge
+                ? html`
+                    <div class="actions">
+                      <span class="actions-label">Not the same appointment?</span>
+                      <button @click=${() => this._unmerge('unmerge-once')}>Unmerge</button>
+                      <button @click=${() => this._unmerge('never')}>Never merge</button>
+                    </div>
+                  `
+                : nothing}
             `
-          : nothing}
-        ${ev.description
-          ? html`<div class="description">${ev.description}</div>`
-          : nothing}
-        <div class="calendar-names">
-          ${ev.sharedCalendarNames && ev.sharedCalendarNames.length >= 2
-            ? ev.sharedCalendarNames.map((name, i) => html`
-                <span class="calendar-tag">
-                  <span class="tag-dot" style="background: ${ev.sharedColors![i]};"></span>
-                  ${name}
-                </span>
-              `)
-            : html`<span class="calendar-tag">
-                <span class="tag-dot" style="background: ${ev.color};"></span>
-                ${ev.calendarName}
-              </span>`}
-        </div>
+          : this._renderDetails(ev)}
       </div>
       </div>
     `;

@@ -4,6 +4,15 @@ export type { HomeAssistant };
 
 export type ViewType = 'agenda' | 'multiday' | 'month';
 
+/** Two calendars that list the same appointments under different names. */
+export interface MergeCalendarsConfig {
+  primary: string; // its titles are the ones shown
+  secondary: string; // folded into the primary when they match
+  always?: string[]; // "Primary title = Secondary title"
+  never?: string[]; // same format
+  rules_list?: string; // to-do list that stores choices made from the calendar
+}
+
 export interface DaylightCardConfig {
   type: string;
   entities: string[];
@@ -34,6 +43,8 @@ export interface DaylightCardConfig {
   font_scale?: number; // multiplier, default 1.0
   // Calendars to hide from display (still listed in entities; just never shown)
   hidden_entities?: string[];
+  // Merge duplicate appointments from two calendars
+  merge_calendars?: MergeCalendarsConfig;
   // Person mapping: calendar entity → person entity for avatars
   calendar_persons?: Record<string, string>;
 }
@@ -75,6 +86,8 @@ export interface ProcessedEvent {
   // Layout properties (set by EventProcessor)
   column?: number;
   totalColumns?: number;
+  // Matching event from the other calendar (see calendar-merger.ts)
+  mergedWith?: ProcessedEvent;
   // Shared event (same UID across calendars)
   sharedWith?: string[]; // other calendar entity IDs
   sharedColors?: string[]; // colors for stripe rendering

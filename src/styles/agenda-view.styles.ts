@@ -60,6 +60,11 @@ export const agendaViewStyles = css`
     transition: background 0.15s;
   }
 
+  .agenda-event.selected {
+    outline: 2px solid var(--primary-color, #03a9f4);
+    outline-offset: -2px;
+  }
+
   .agenda-event:hover {
     background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
   }
@@ -140,6 +145,14 @@ export const agendaViewStyles = css`
     font-weight: 500;
     color: var(--primary-text-color);
     white-space: nowrap;
+  }
+
+  .merged-icon {
+    width: calc(16px * var(--daylight-font-scale, 1));
+    height: calc(16px * var(--daylight-font-scale, 1));
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--secondary-text-color);
   }
 
   .no-events {

@@ -3,6 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { eventTileStyles } from './styles/event-tile.styles';
 import type { ProcessedEvent } from './types';
 import { pastelBackground, stripeBackground } from './colors';
+import { ICON_MERGED } from './icons';
 
 function hour12(date: Date): string {
   const h = date.getHours();
@@ -29,6 +30,7 @@ export class DaylightEventTile extends LitElement {
 
   @property({ attribute: false }) event!: ProcessedEvent;
   @property({ type: Boolean, reflect: true }) compact = false;
+  @property({ type: Boolean, reflect: true }) selected = false;
 
   private _onClick(): void {
     this.dispatchEvent(
@@ -61,6 +63,7 @@ export class DaylightEventTile extends LitElement {
 
   protected render() {
     const bg = this._getBackground();
+    const mergedIcon = this.event.mergedWith ? ICON_MERGED : '';
 
     return html`
       <div
@@ -73,10 +76,14 @@ export class DaylightEventTile extends LitElement {
               <div class="compact-row">
                 <span class="title">${this.event.summary}</span>
                 <span class="compact-time">${shortTimeRange(this.event.start, this.event.end)}</span>
+                ${mergedIcon}
               </div>
             `
           : html`
-              <div class="title">${this.event.summary}</div>
+              <div class="title-row">
+                <div class="title">${this.event.summary}</div>
+                ${mergedIcon}
+              </div>
               <div class="time">
                 ${shortTimeRange(this.event.start, this.event.end)}
               </div>

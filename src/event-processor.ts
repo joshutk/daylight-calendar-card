@@ -6,17 +6,21 @@ import type { ProcessedEvent } from './types';
 // ---------------------------------------------------------------------------
 
 /**
- * Find events that share the same `uid` across different calendar entities,
- * then deduplicate: keep ONE representative event per shared uid and collect
- * ALL participating calendar colors into `sharedColors`.
+ * Find events that share the same `uid` and start time across different
+ * calendar entities, then deduplicate: keep ONE representative event per
+ * shared occurrence and collect ALL participating calendar colors into
+ * `sharedColors`.
+ *
+ * The start time matters because every occurrence of a recurring event has
+ * the same uid; grouping on uid alone would keep only the first occurrence.
  *
  * Returns a new array (non-shared events pass through unchanged).
  */
 function deduplicateSharedEvents(
   events: ProcessedEvent[],
 ): ProcessedEvent[] {
-  // Group events by uid (skip events without a uid)
-  const byUid = new Map<string, ProcessedEvent[]>();
+  // Group events by occurrence (skip events without a uid)
+  const byOccurrence = new Map<string, ProcessedEvent[]>();
   const noUid: ProcessedEvent[] = [];
 
   for (const ev of events) {
@@ -24,17 +28,18 @@ function deduplicateSharedEvents(
       noUid.push(ev);
       continue;
     }
-    let group = byUid.get(ev.uid);
+    const key = `${ev.uid}|${ev.start.getTime()}`;
+    let group = byOccurrence.get(key);
     if (!group) {
       group = [];
-      byUid.set(ev.uid, group);
+      byOccurrence.set(key, group);
     }
     group.push(ev);
   }
 
   const result: ProcessedEvent[] = [...noUid];
 
-  for (const [, group] of byUid) {
+  for (const [, group] of byOccurrence) {
     const distinctCalendars = new Set(group.map((e) => e.calendarEntity));
 
     if (distinctCalendars.size < 2) {

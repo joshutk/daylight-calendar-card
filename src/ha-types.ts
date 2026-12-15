@@ -5,6 +5,15 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   callApi: <T>(method: string, path: string, parameters?: Record<string, unknown>) => Promise<T>;
   callWS: <T>(msg: Record<string, unknown>) => Promise<T>;
+  callService: (
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: { entity_id: string },
+  ) => Promise<unknown>;
+  connection: {
+    subscribeMessage: <T>(callback: (msg: T) => void, msg: Record<string, unknown>) => Promise<() => void>;
+  };
   themes: {
     darkMode: boolean;
   };

@@ -4,7 +4,8 @@ import { repeat } from 'lit/directives/repeat.js';
 import { monthGridStyles } from './styles/month-grid.styles';
 import type { ProcessedEvent } from './types';
 import { pastelBackground } from './colors';
-import { isToday } from './utils';
+import { ICON_MERGED } from './icons';
+import { isToday, getMonthGridRange } from './utils';
 
 const DOW_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MAX_VISIBLE_CHIPS = 3;
@@ -30,31 +31,19 @@ export class DaylightMonthGrid extends LitElement {
 
   @property({ attribute: false }) events: ProcessedEvent[] = [];
   @property({ attribute: false }) referenceDate: Date = new Date();
+  @property({ attribute: false }) selectedIds: string[] = [];
 
   // --- helpers ---
 
   /** Build the full grid of day cells (5 or 6 weeks). */
   private _buildGrid(): DayCell[] {
-    const ref = this.referenceDate;
-    const year = ref.getFullYear();
-    const month = ref.getMonth();
-
-    // First day of the month
-    const firstOfMonth = new Date(year, month, 1);
-    // Day of week the month starts on (0 = Sunday)
-    const startDow = firstOfMonth.getDay();
-
-    // Last day of the month
-    const lastOfMonth = new Date(year, month + 1, 0);
-    const daysInMonth = lastOfMonth.getDate();
-
-    // Calculate total cells needed: leading days + month days, rounded up to full weeks
-    const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    const month = this.referenceDate.getMonth();
+    const { first, totalCells } = getMonthGridRange(this.referenceDate);
 
     const cells: DayCell[] = [];
 
     for (let i = 0; i < totalCells; i++) {
-      const date = new Date(year, month, 1 - startDow + i);
+      const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
       const isCurrentMonth = date.getMonth() === month;
 
       cells.push({
@@ -111,7 +100,8 @@ export class DaylightMonthGrid extends LitElement {
     const bg = pastelBackground(ev.color);
     return html`
       <div
-        class="event-chip"
+        class="event-chip ${this.selectedIds.includes(ev.id) ? 'selected' : ''}"
+        .daylightEvent=${ev}
         style="background: ${bg}; --chip-color: ${ev.color};"
         @click=${(e: Event) => {
           e.stopPropagation();
@@ -119,7 +109,9 @@ export class DaylightMonthGrid extends LitElement {
         }}
         title="${ev.summary}"
       >
-        ${ev.summary}
+        ${ev.mergedWith
+          ? html`<span class="chip-title">${ev.summary}</span>${ICON_MERGED}`
+          : ev.summary}
       </div>
     `;
   }

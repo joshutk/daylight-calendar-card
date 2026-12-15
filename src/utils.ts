@@ -19,6 +19,21 @@ export function isTomorrow(date: Date): boolean {
   );
 }
 
+/**
+ * First cell and cell count of a month grid: whole Sunday-start weeks
+ * covering the month, including days from the adjacent months.
+ */
+export function getMonthGridRange(ref: Date): { first: Date; totalCells: number } {
+  const year = ref.getFullYear();
+  const month = ref.getMonth();
+  const startDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  return {
+    first: new Date(year, month, 1 - startDow),
+    totalCells: Math.ceil((startDow + daysInMonth) / 7) * 7,
+  };
+}
+
 export function formatTime(date: Date): string {
   return date.toLocaleTimeString(undefined, {
     hour: 'numeric',

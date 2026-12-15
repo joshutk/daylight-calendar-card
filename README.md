@@ -65,6 +65,19 @@ Events that appear on multiple calendars (same UID) are automatically detected a
 <!-- Screenshot: Shared event with stripe pattern -->
 ![Shared Events](https://via.placeholder.com/400x200?text=Shared+Event+Stripe)
 
+### Merging Duplicate Appointments
+
+If two calendars list the same appointments under different names, `merge_calendars` shows each match as one event, marked with an overlapping-circles icon. Tap it to see both entries side by side.
+
+Events merge only when their start and end times are identical, and either their names start with the same letter or the same two names repeatedly share a time slot (learned from 8 weeks either side of today). Anything uncertain stays as two events. Use `always` and `never` to correct it.
+
+To merge and unmerge from the calendar itself, create a **Local to-do** list just for this and set it as `rules_list`. Then:
+
+- **Merge:** long-press an event, tap its match, and choose *Merge* (just that appointment) or *Always merge*. *Merge* also works when the times differ, as long as both are on the same day.
+- **Unmerge:** tap a merged event and choose *Unmerge* (just that appointment) or *Never merge*.
+
+Choices apply on every device and for every user who can edit the list. Each one is a readable list item; delete or check it off to undo it.
+
 ### Event Detail Popover
 
 Click any event to see full details — date, time, location, description, and which calendar it belongs to.
@@ -136,6 +149,16 @@ agenda_days: 7                # 1–30, default: 7
 # Multi-day view
 multi_day_count: 5            # 1–7, default: 5
 
+# Merge duplicate appointments from two calendars
+merge_calendars:
+  primary: calendar.practice    # its event names are shown
+  secondary: calendar.billing   # folded in when an event matches
+  rules_list: todo.calendar_merges  # optional: stores choices made from the calendar
+  always:                       # optional: main name = other name
+    - Beth = E.S.
+  never:                        # optional: pairs to keep apart
+    - Sam = S.T.
+
 # Color
 color_palette: daylight       # daylight | ha
 
@@ -167,6 +190,7 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | `show_legend` | boolean | `true` | Show the calendar legend |
 | `show_all_day` | boolean | `true` | Show all-day events in Multi-Day headers |
 | `show_current_time` | boolean | `true` | Show the current time indicator |
+| `merge_calendars` | object | none | Merge matching events from a `primary` and `secondary` calendar, with optional `always` / `never` pair lists |
 | `refresh_interval` | number | `5` | Minutes between event reloads / day-advance checks. `0` disables |
 | `grid_height` | number | `500` | Max height of the time grid in pixels |
 | `pixels_per_hour` | number | `60` | Vertical pixels per hour in the time grid |

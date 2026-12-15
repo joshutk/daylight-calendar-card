@@ -10,6 +10,9 @@ import './event-tile';
 
 const DEFAULT_PIXELS_PER_HOUR = 60;
 
+/** Leave the scroll position alone for this long after someone touches the grid. */
+const SCROLL_IDLE_MS = 5 * 60 * 1000;
+
 const HOUR_FORMAT: Intl.DateTimeFormatOptions = {
   hour: 'numeric',
   minute: undefined,
@@ -39,7 +42,13 @@ export class DaylightTimeGrid extends LitElement {
   @property({ type: Number, attribute: false }) hourStart?: number;
   @property({ type: Number, attribute: false }) hourEnd?: number;
 
+  /** Changes on each auto-refresh; used to keep the current time in view. */
+  @property({ type: Number, attribute: false }) refreshCount = 0;
+
+  @property({ attribute: false }) selectedIds: string[] = [];
+
   private _hasScrolled = false;
+  private _lastInteraction = 0;
   private _exitingIds: Set<string> = new Set();
   private _enteringIds: Set<string> = new Set();
   private _renderEvents: ProcessedEvent[] = [];
@@ -56,6 +65,12 @@ export class DaylightTimeGrid extends LitElement {
     if (!this._hasScrolled && this.events.length > 0) {
       this._hasScrolled = true;
       this.updateComplete.then(() => this._scrollToNow());
+    } else if (
+      changed.has('refreshCount') &&
+      Date.now() - this._lastInteraction > SCROLL_IDLE_MS &&
+      this._getDays().some(d => isToday(d))
+    ) {
+      this._scrollToNow();
     }
 
     if (changed.has('events') || changed.has('allDayEvents')) {
@@ -133,6 +148,10 @@ export class DaylightTimeGrid extends LitElement {
       });
     }
   }
+
+  private _noteInteraction = (): void => {
+    this._lastInteraction = Date.now();
+  };
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -379,6 +398,8 @@ export class DaylightTimeGrid extends LitElement {
       >
         <daylight-event-tile
           .event=${ev}
+          .daylightEvent=${ev}
+          ?selected=${this.selectedIds.includes(ev.id)}
           ?compact=${height < 48}
         ></daylight-event-tile>
       </div>
@@ -438,7 +459,13 @@ export class DaylightTimeGrid extends LitElement {
 
     return html`
       ${this._renderMultiDayHeaders(days)}
-      <div class="grid-wrapper" style="max-height: ${this.gridHeight}px;">
+      <div
+        class="grid-wrapper"
+        style="max-height: ${this.gridHeight}px;"
+        @pointerdown=${this._noteInteraction}
+        @wheel=${{ handleEvent: this._noteInteraction, passive: true }}
+        @touchmove=${{ handleEvent: this._noteInteraction, passive: true }}
+      >
         <div class="grid-body">
           ${this._renderTimeAxis(startHour, endHour, totalHeight)}
           <div

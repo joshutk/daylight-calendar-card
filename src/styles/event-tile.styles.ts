@@ -20,6 +20,11 @@ export const eventTileStyles = css`
     flex-direction: column;
   }
 
+  :host([selected]) .tile {
+    outline: 2px solid var(--primary-color, #03a9f4);
+    outline-offset: -2px;
+  }
+
   .tile:hover {
     filter: var(--daylight-tile-hover-filter, brightness(0.95));
   }
@@ -72,6 +77,33 @@ export const eventTileStyles = css`
     white-space: nowrap;
     flex-shrink: 0;
     margin-left: auto;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .title-row .title {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .merged-icon {
+    width: calc(16px * var(--daylight-font-scale, 1));
+    height: calc(16px * var(--daylight-font-scale, 1));
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--secondary-text-color);
+  }
+
+  .compact-row .merged-icon {
+    width: calc(14px * var(--daylight-font-scale, 1));
+    height: calc(14px * var(--daylight-font-scale, 1));
+    margin-left: 0;
+    align-self: center;
   }
 
   .calendar-dots {
