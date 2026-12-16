@@ -559,14 +559,16 @@ export class DaylightCalendarCard extends LitElement {
   }
 
   private _toggleCalendar(entityId: string): void {
+    // A calendar's linked calendars follow it, so one pill can switch several.
+    const group = [entityId, ...(this._config.linked_calendars?.[entityId] ?? [])]
+      .filter(e => this._config.entities.includes(e));
     const next = new Set(this._hiddenCalendars);
     if (next.has(entityId)) {
-      next.delete(entityId);
+      group.forEach(e => next.delete(e));
     } else {
+      group.forEach(e => next.add(e));
       // Don't allow hiding every calendar (keep at least one rendering events)
-      if (next.size < this._config.entities.length - 1) {
-        next.add(entityId);
-      }
+      if (this._config.entities.every(e => next.has(e))) return;
     }
     this._hiddenCalendars = next;
     this._applyFiltersAndProcess();

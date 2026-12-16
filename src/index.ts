@@ -18,7 +18,7 @@ w.customCards.push({
 });
 
 console.info(
-  '%c DAYLIGHT CALENDAR %c v0.5.0 ',
+  '%c DAYLIGHT CALENDAR %c v0.5.1 ',
   'color: white; background: #7BAFD4; font-weight: bold; padding: 2px 6px; border-radius: 4px 0 0 4px;',
   'color: #7BAFD4; background: #eee; padding: 2px 6px; border-radius: 0 4px 4px 0;',
 );

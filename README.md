@@ -58,6 +58,11 @@ Interactive legend lets you show/hide individual calendars with a click. Events 
 <!-- Gif: Toggling calendars on and off -->
 ![Calendar Toggle](https://via.placeholder.com/400x250?text=Calendar+Toggle+Gif)
 
+#### Hidden and linked calendars
+
+- `hidden_entities` calendars still show their events but get no legend button. A `+N` button at the end of the legend reveals them.
+- `linked_calendars` makes one legend button switch several calendars. Turning off a calendar also turns off the ones linked to it, and turning it on brings them back. Linked calendars can be in `hidden_entities`, so one person's several calendars can share a single button.
+
 ### Shared Event Detection
 
 Events that appear on multiple calendars (same UID) are automatically detected and rendered with a diagonal stripe pattern showing both calendar colors.
@@ -159,6 +164,15 @@ merge_calendars:
   never:                        # optional: pairs to keep apart
     - Sam = S.T.
 
+# Legend
+hidden_entities:              # events still show; no legend button (revealed by the +N button)
+  - calendar.billing
+linked_calendars:             # turning off the first also turns off the listed ones
+  calendar.practice:
+    - calendar.billing
+calendar_persons:             # person photo on a calendar's events
+  calendar.personal: person.sam
+
 # Color
 color_palette: daylight       # daylight | ha
 
@@ -191,6 +205,10 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | `show_all_day` | boolean | `true` | Show all-day events in Multi-Day headers |
 | `show_current_time` | boolean | `true` | Show the current time indicator |
 | `merge_calendars` | object | none | Merge matching events from a `primary` and `secondary` calendar, with optional `always` / `never` pair lists |
+| `hidden_entities` | list | none | Calendars whose events show but that get no legend button |
+| `linked_calendars` | map | none | `calendar: [other calendars]`. Toggling the first in the legend toggles the rest |
+| `calendar_persons` | map | none | `calendar: person entity`, shows the person's photo on the calendar's events |
+| `font_scale` | number | `1` | Text size multiplier (0.8–2.0) |
 | `refresh_interval` | number | `5` | Minutes between event reloads / day-advance checks. `0` disables |
 | `grid_height` | number | `500` | Max height of the time grid in pixels |
 | `pixels_per_hour` | number | `60` | Vertical pixels per hour in the time grid |

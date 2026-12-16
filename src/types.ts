@@ -43,6 +43,8 @@ export interface DaylightCardConfig {
   font_scale?: number; // multiplier, default 1.0
   // Calendars to hide from display (still listed in entities; just never shown)
   hidden_entities?: string[];
+  // Calendars that follow another one's legend toggle: { "calendar.kaye": ["calendar.sessions", "calendar.alma"] }
+  linked_calendars?: Record<string, string[]>;
   // Merge duplicate appointments from two calendars
   merge_calendars?: MergeCalendarsConfig;
   // Person mapping: calendar entity → person entity for avatars

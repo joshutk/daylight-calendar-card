@@ -6,6 +6,8 @@ import type { HomeAssistant, DaylightCardConfig, MergeCalendarsConfig } from './
 export class DaylightCalendarCardEditor extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   @state() private _config!: DaylightCardConfig;
+  // Link rows being edited; a new row has no calendar yet so it can't live in the config.
+  @state() private _linkRows: { leader: string; followers: string[] }[] = [];
 
   static styles = css`
     :host {
@@ -27,6 +29,19 @@ export class DaylightCalendarCardEditor extends LitElement {
       margin-top: 4px;
     }
 
+    .helper {
+      color: var(--secondary-text-color);
+      font-size: 0.9em;
+    }
+
+    .link-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+
     .panel-content {
       display: flex;
       flex-direction: column;
@@ -37,6 +52,54 @@ export class DaylightCalendarCardEditor extends LitElement {
 
   setConfig(config: DaylightCardConfig): void {
     this._config = { ...config };
+    const fromConfig = Object.entries(config.linked_calendars ?? {}).map(
+      ([leader, followers]) => ({ leader, followers: [...followers] }),
+    );
+    // Keep unfinished rows when this is just our own change coming back.
+    const saved = JSON.stringify(this._savedLinks(this._linkRows));
+    if (saved !== JSON.stringify(Object.fromEntries(fromConfig.map(r => [r.leader, r.followers])))) {
+      this._linkRows = fromConfig;
+    }
+  }
+
+  private _savedLinks(rows: { leader: string; followers: string[] }[]): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const r of rows) {
+      if (r.leader && r.followers.length > 0) out[r.leader] = r.followers;
+    }
+    return out;
+  }
+
+  private _emit(newConfig: DaylightCardConfig): void {
+    this._config = newConfig;
+    this.dispatchEvent(
+      new CustomEvent('config-changed', {
+        detail: { config: newConfig },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private _linksChanged(rows: { leader: string; followers: string[] }[]): void {
+    this._linkRows = rows;
+    const links = this._savedLinks(rows);
+    const newConfig = { ...this._config };
+    if (Object.keys(links).length > 0) newConfig.linked_calendars = links;
+    else delete newConfig.linked_calendars;
+    this._emit(newConfig);
+  }
+
+  private _personChanged(entityId: string, ev: CustomEvent): void {
+    ev.stopPropagation();
+    const persons = { ...(this._config.calendar_persons ?? {}) };
+    const value = ev.detail.value;
+    if (value) persons[entityId] = value;
+    else delete persons[entityId];
+    const newConfig = { ...this._config };
+    if (Object.keys(persons).length > 0) newConfig.calendar_persons = persons;
+    else delete newConfig.calendar_persons;
+    this._emit(newConfig);
   }
 
   private _valueChanged(ev: CustomEvent): void {
@@ -265,6 +328,61 @@ export class DaylightCalendarCardEditor extends LitElement {
           </div>
         </ha-expansion-panel>
 
+        <!-- Linked Calendars -->
+        <ha-expansion-panel .header=${'Linked Calendars'} .outlined=${true}>
+          <div class="panel-content">
+            <div class="helper">Turning a calendar off in the legend also turns off the calendars linked to it. Useful for one person's several calendars.</div>
+            ${this._linkRows.map((row, i) => html`
+              <div class="link-row">
+                <ha-selector
+                  .hass=${this.hass}
+                  .label=${'Calendar in the legend'}
+                  .selector=${{ entity: { domain: 'calendar', include_entities: this._config.entities } }}
+                  .value=${row.leader || undefined}
+                  .required=${false}
+                  @value-changed=${(e: CustomEvent) => {
+                    e.stopPropagation();
+                    this._linksChanged(this._linkRows.map((r, j) => j === i ? { ...r, leader: e.detail.value ?? '' } : r));
+                  }}
+                ></ha-selector>
+                <ha-selector
+                  .hass=${this.hass}
+                  .label=${'Also switches'}
+                  .selector=${{ entity: { multiple: true, domain: 'calendar', include_entities: this._config.entities } }}
+                  .value=${row.followers}
+                  .required=${false}
+                  @value-changed=${(e: CustomEvent) => {
+                    e.stopPropagation();
+                    this._linksChanged(this._linkRows.map((r, j) => j === i ? { ...r, followers: e.detail.value ?? [] } : r));
+                  }}
+                ></ha-selector>
+                <ha-icon-button
+                  .label=${'Remove link'}
+                  @click=${() => this._linksChanged(this._linkRows.filter((_, j) => j !== i))}
+                ><ha-icon icon="mdi:delete-outline"></ha-icon></ha-icon-button>
+              </div>
+            `)}
+            <ha-button @click=${() => { this._linkRows = [...this._linkRows, { leader: '', followers: [] }]; }}>Add link</ha-button>
+          </div>
+        </ha-expansion-panel>
+
+        <!-- Calendar Avatars -->
+        <ha-expansion-panel .header=${'Calendar Avatars'} .outlined=${true}>
+          <div class="panel-content">
+            <div class="helper">Show a person's photo on their calendar's events. Without one, the calendar's first letter is used.</div>
+            ${(this._config.entities ?? []).map(entityId => html`
+              <ha-selector
+                .hass=${this.hass}
+                .label=${this.hass.states[entityId]?.attributes?.friendly_name ?? entityId}
+                .selector=${{ entity: { domain: 'person' } }}
+                .value=${this._config.calendar_persons?.[entityId]}
+                .required=${false}
+                @value-changed=${(e: CustomEvent) => this._personChanged(entityId, e)}
+              ></ha-selector>
+            `)}
+          </div>
+        </ha-expansion-panel>
+
         <!-- Advanced Section -->
         <ha-expansion-panel .header=${'Advanced'} .outlined=${true}>
           <div class="panel-content">
@@ -273,7 +391,7 @@ export class DaylightCalendarCardEditor extends LitElement {
             <ha-selector
               .hass=${this.hass}
               .label=${'Hidden Calendars'}
-              .helper=${'Calendars to exclude from display. Keep them in Calendar Entities above for easy re-enabling.'}
+              .helper=${'Calendars whose events still show but that get no button in the legend. A +N button reveals them. Keep them in Calendar Entities above. To switch them with another calendar, use Linked Calendars.'}
               .selector=${{ entity: { multiple: true, domain: 'calendar' } }}
               .value=${this._config.hidden_entities ?? []}
               .configKey=${'hidden_entities'}
