@@ -155,6 +155,35 @@ export const agendaViewStyles = css`
     color: var(--secondary-text-color);
   }
 
+  :host([single]) .day-events {
+    gap: 6px;
+    padding: 4px 0;
+  }
+
+  :host([single]) .agenda-event:not(.all-day) {
+    padding: 10px 8px;
+  }
+
+  :host([single]) .event-title {
+    font-size: calc(1.1em * var(--daylight-font-scale, 1));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :host([single]) .event-time {
+    font-size: calc(0.95em * var(--daylight-font-scale, 1));
+  }
+
+  :host([single]) .event-chip {
+    padding: 9px 12px;
+    font-size: calc(1em * var(--daylight-font-scale, 1));
+    box-sizing: border-box;
+  }
+
+  .agenda-event.done {
+    opacity: 0.45;
+  }
+
   .no-events {
     display: flex;
     align-items: center;

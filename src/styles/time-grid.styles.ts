@@ -25,6 +25,34 @@ export const timeGridStyles = css`
     );
   }
 
+  /* The card has a height limit: take what's left of it */
+  :host([fill]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  :host([fill]) .grid-wrapper {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  :host([fill]) .multi-day-headers,
+  :host([fill]) .all-day-row-wrapper {
+    flex-shrink: 0;
+  }
+
+  /* No inner scrolling, so nothing to fade out either */
+  :host([full]) .grid-wrapper {
+    max-height: none;
+    overflow: visible;
+    padding: 8px 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
   /* Time axis (left column) */
   .time-axis {
     position: relative;

@@ -18,6 +18,9 @@ const HOUR_FORMAT: Intl.DateTimeFormatOptions = {
   minute: undefined,
 };
 
+/** Shortest trimmed range, so a single event isn't a sliver. */
+const MIN_TRIMMED_HOURS = 4;
+
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
@@ -37,7 +40,15 @@ export class DaylightTimeGrid extends LitElement {
   @property({ type: Number }) dayCount = 5;
   @property({ attribute: false }) referenceDate: Date = new Date();
   @property({ type: Boolean }) showCurrentTime = true;
-  @property({ type: Number }) gridHeight = 500;
+  /** Fill the space the card gives it, scrolling inside. */
+  @property({ type: Boolean, reflect: true }) fill = false;
+  /** Show every hour at full height, with no scrolling inside. */
+  @property({ type: Boolean, reflect: true }) full = false;
+  /** Start and end at the first and last event, without the spare hour either side. */
+  @property({ type: Boolean, attribute: false }) trimHours = false;
+  @property({ type: Boolean, attribute: false }) hideDayHeader = false;
+  /** Changes every minute, to move the now line. */
+  @property({ type: Number, attribute: false }) minute = 0;
   @property({ type: Number }) pixelsPerHour = DEFAULT_PIXELS_PER_HOUR;
   @property({ type: Number, attribute: false }) hourStart?: number;
   @property({ type: Number, attribute: false }) hourEnd?: number;
@@ -76,8 +87,22 @@ export class DaylightTimeGrid extends LitElement {
     if (changed.has('events') || changed.has('allDayEvents')) {
       const prevTimed = changed.get('events') as ProcessedEvent[] | undefined;
       const prevAllDay = changed.get('allDayEvents') as ProcessedEvent[] | undefined;
-      this._handleEventTransition(prevTimed, prevAllDay);
+      if (changed.has('referenceDate') || changed.has('dayCount')) {
+        this._showEventsNow(); // other days: nothing to animate from
+      } else {
+        this._handleEventTransition(prevTimed, prevAllDay);
+      }
     }
+  }
+
+  private _showEventsNow(): void {
+    if (this._exitTimer) clearTimeout(this._exitTimer);
+    this._exitTimer = undefined;
+    this._exitingIds.clear();
+    this._enteringIds.clear();
+    this._renderEvents = [...this.events];
+    this._renderAllDayEvents = [...this.allDayEvents];
+    this.requestUpdate();
   }
 
   private _handleEventTransition(
@@ -195,18 +220,36 @@ export class DaylightTimeGrid extends LitElement {
     const timed = source.filter(e => !e.isAllDay);
     if (timed.length === 0) return { startHour: 8, endHour: 18 };
 
-    let minHour = 23;
+    let minHour = 24;
     let maxHour = 0;
-    for (const ev of timed) {
-      const sh = ev.start.getHours();
-      const eh = ev.end.getHours() + (ev.end.getMinutes() > 0 ? 1 : 0);
-      if (sh < minHour) minHour = sh;
-      if (eh > maxHour) maxHour = eh;
+    for (const day of this._getDays()) {
+      for (const ev of timed) {
+        const from = this._hourOnDay(ev.start, day);
+        const to = this._hourOnDay(ev.end, day);
+        if (to < from || (to === from && (to === 0 || to === 24))) continue; // not on this day
+        minHour = Math.min(minHour, Math.floor(from));
+        maxHour = Math.max(maxHour, Math.ceil(to));
+      }
     }
+    if (minHour > maxHour) return { startHour: 8, endHour: 18 };
 
-    const startHour = this.hourStart ?? Math.max(0, minHour - 1);
-    const endHour = this.hourEnd ?? Math.min(24, maxHour + 1);
+    const pad = this.trimHours ? 0 : 1;
+    let startHour = this.hourStart ?? Math.max(0, minHour - pad);
+    let endHour = this.hourEnd ?? Math.min(24, maxHour + pad);
+    if (this.trimHours) {
+      if (this.hourEnd == null) endHour = Math.min(24, Math.max(endHour, startHour + MIN_TRIMMED_HOURS));
+      if (this.hourStart == null) startHour = Math.max(0, Math.min(startHour, endHour - MIN_TRIMMED_HOURS));
+    }
     return { startHour, endHour };
+  }
+
+  /** Clock time in hours, limited to `day`: 0 if it's before that day, 24 if after. */
+  private _hourOnDay(date: Date, day: Date): number {
+    const next = new Date(day);
+    next.setDate(day.getDate() + 1);
+    if (date < day) return 0;
+    if (date >= next) return 24;
+    return date.getHours() + date.getMinutes() / 60;
   }
 
   /** Convert a clock time (hours + minutes) to a pixel Y position. */
@@ -333,10 +376,12 @@ export class DaylightTimeGrid extends LitElement {
 
   private _renderMultiDayHeaders(days: Date[]) {
     return html`
-      <div class="multi-day-headers">
-        <div class="time-axis-spacer"></div>
-        ${days.map(d => this._renderDayHeader(d))}
-      </div>
+      ${this.hideDayHeader ? nothing : html`
+        <div class="multi-day-headers">
+          <div class="time-axis-spacer"></div>
+          ${days.map(d => this._renderDayHeader(d))}
+        </div>
+      `}
       <div class="all-day-row-wrapper">
         <div class="time-axis-spacer"></div>
         ${this._renderAllDayRow(days)}
@@ -372,11 +417,12 @@ export class DaylightTimeGrid extends LitElement {
     return lines;
   }
 
-  private _renderEventTile(ev: ProcessedEvent, startHour: number) {
+  private _renderEventTile(ev: ProcessedEvent, day: Date, startHour: number) {
     const exiting = this._exitingIds.has(ev.id);
     const entering = this._enteringIds.has(ev.id);
-    const top = this._timeToPixel(ev.start, startHour);
-    const bottom = this._timeToPixel(ev.end, startHour);
+    // Limited to this day, so an event that runs past midnight keeps its size
+    const top = (this._hourOnDay(ev.start, day) - startHour) * this.pixelsPerHour;
+    const bottom = (this._hourOnDay(ev.end, day) - startHour) * this.pixelsPerHour;
     const height = Math.max(bottom - top, 20);
 
     const col = ev.column ?? 0;
@@ -441,7 +487,7 @@ export class DaylightTimeGrid extends LitElement {
         style="height: ${totalHeight}px; position: relative;"
       >
         ${this._renderGridlines(startHour, endHour)}
-        ${repeat(dayEvents, ev => ev.id, ev => this._renderEventTile(ev, startHour))}
+        ${repeat(dayEvents, ev => ev.id, ev => this._renderEventTile(ev, day, startHour))}
         ${dayIsToday && this.showCurrentTime ? this._renderNowIndicator(startHour, endHour) : nothing}
       </div>
     `;
@@ -461,7 +507,6 @@ export class DaylightTimeGrid extends LitElement {
       ${this._renderMultiDayHeaders(days)}
       <div
         class="grid-wrapper"
-        style="max-height: ${this.gridHeight}px;"
         @pointerdown=${this._noteInteraction}
         @wheel=${{ handleEvent: this._noteInteraction, passive: true }}
         @touchmove=${{ handleEvent: this._noteInteraction, passive: true }}

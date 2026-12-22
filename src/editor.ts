@@ -6,6 +6,9 @@ import type { HomeAssistant, DaylightCardConfig, MergeCalendarsConfig } from './
 export class DaylightCalendarCardEditor extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   @state() private _config!: DaylightCardConfig;
+  // Calendar Order drag state
+  @state() private _dragIndex: number | null = null;
+  @state() private _overIndex: number | null = null;
   // Link rows being edited; a new row has no calendar yet so it can't live in the config.
   @state() private _linkRows: { leader: string; followers: string[] }[] = [];
 
@@ -32,6 +35,37 @@ export class DaylightCalendarCardEditor extends LitElement {
     .helper {
       color: var(--secondary-text-color);
       font-size: 0.9em;
+    }
+
+    .order-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      background: var(--card-background-color, transparent);
+    }
+
+    .order-row.dragging {
+      opacity: 0.4;
+    }
+
+    .order-row.over {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 1px var(--primary-color);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--secondary-text-color);
+    }
+
+    .order-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .link-row {
@@ -88,6 +122,19 @@ export class DaylightCalendarCardEditor extends LitElement {
     if (Object.keys(links).length > 0) newConfig.linked_calendars = links;
     else delete newConfig.linked_calendars;
     this._emit(newConfig);
+  }
+
+  private _moveEntity(from: number, to: number): void {
+    const list = [...(this._config.entities ?? [])];
+    if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return;
+    const [moved] = list.splice(from, 1);
+    list.splice(to, 0, moved);
+    this._emit({ ...this._config, entities: list });
+  }
+
+  private _endDrag(): void {
+    this._dragIndex = null;
+    this._overIndex = null;
   }
 
   private _personChanged(entityId: string, ev: CustomEvent): void {
@@ -164,6 +211,54 @@ export class DaylightCalendarCardEditor extends LitElement {
           @value-changed=${this._valueChanged}
         ></ha-selector>
 
+        <!-- Calendar Order -->
+        ${(this._config.entities?.length ?? 0) > 1 ? html`
+          <ha-expansion-panel .header=${'Calendar Order'} .outlined=${true}>
+            <div class="panel-content">
+              <div class="helper">Drag to reorder, or use the arrows. This sets the order of the legend buttons. With the Daylight palette it also sets which color each calendar gets.</div>
+              ${this._config.entities.map((entityId, i) => html`
+                <div
+                  class="order-row ${this._dragIndex === i ? 'dragging' : ''} ${this._overIndex === i && this._dragIndex !== null && this._dragIndex !== i ? 'over' : ''}"
+                  draggable="true"
+                  @dragstart=${(e: DragEvent) => {
+                    this._dragIndex = i;
+                    if (e.dataTransfer) {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', entityId);
+                    }
+                  }}
+                  @dragover=${(e: DragEvent) => {
+                    if (this._dragIndex === null) return;
+                    e.preventDefault();
+                    if (this._overIndex !== i) this._overIndex = i;
+                  }}
+                  @drop=${(e: DragEvent) => {
+                    e.preventDefault();
+                    if (this._dragIndex !== null) this._moveEntity(this._dragIndex, i);
+                    this._endDrag();
+                  }}
+                  @dragend=${() => this._endDrag()}
+                >
+                  <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
+                  <span class="order-name">${this.hass.states[entityId]?.attributes?.friendly_name ?? entityId}</span>
+                  <ha-icon-button
+                    class="move-up"
+                    .label=${'Move up'}
+                    .disabled=${i === 0}
+                    @click=${() => this._moveEntity(i, i - 1)}
+                  ><ha-icon icon="mdi:arrow-up"></ha-icon></ha-icon-button>
+                  <ha-icon-button
+                    class="move-down"
+                    .label=${'Move down'}
+                    .disabled=${i === this._config.entities.length - 1}
+                    @click=${() => this._moveEntity(i, i + 1)}
+                  ><ha-icon icon="mdi:arrow-down"></ha-icon></ha-icon-button>
+                </div>
+              `)}
+            </div>
+          </ha-expansion-panel>
+        ` : nothing}
+
         <!-- Color Palette -->
         <ha-selector
           .hass=${this.hass}
@@ -178,6 +273,42 @@ export class DaylightCalendarCardEditor extends LitElement {
           @value-changed=${this._valueChanged}
         ></ha-selector>
 
+        <!-- Layout -->
+        <ha-selector
+          .hass=${this.hass}
+          .label=${'Layout'}
+          .helper=${'Mobile has a compact header, swiping between days, and an hour grid trimmed to the day\'s events.'}
+          .selector=${{ select: { options: [
+            { value: 'default', label: 'Default' },
+            { value: 'mobile',  label: 'Mobile' },
+          ]}}}
+          .value=${this._config.layout ?? 'default'}
+          .configKey=${'layout'}
+          @value-changed=${this._valueChanged}
+        ></ha-selector>
+
+        <!-- Auto-Advance -->
+        <ha-selector
+          .hass=${this.hass}
+          .label=${'Advance When the Day Is Done'}
+          .helper=${'Shows the next day once today\'s last event ends. Applies to every view except Month.'}
+          .selector=${{ boolean: {} }}
+          .value=${this._config.auto_advance === true}
+          .configKey=${'auto_advance'}
+          @value-changed=${this._valueChanged}
+        ></ha-selector>
+        ${this._config.auto_advance ? html`
+          <ha-selector
+            .hass=${this.hass}
+            .label=${'Hour to Advance on Days Without Events'}
+            .helper=${'24-hour clock: 17 is 5 PM.'}
+            .selector=${{ number: { min: 0, max: 24, step: 1, mode: 'box' } }}
+            .value=${this._config.empty_day_advance_hour ?? 17}
+            .configKey=${'empty_day_advance_hour'}
+            @value-changed=${this._valueChanged}
+          ></ha-selector>
+        ` : nothing}
+
         <!-- Default View -->
         <ha-selector
           .hass=${this.hass}
@@ -185,9 +316,10 @@ export class DaylightCalendarCardEditor extends LitElement {
           .selector=${{ select: { options: [
             { value: 'agenda',   label: 'Agenda' },
             { value: 'multiday', label: 'Multi-Day' },
+            { value: 'list',     label: 'List (one day)' },
             { value: 'month',    label: 'Month' },
           ]}}}
-          .value=${this._config.default_view ?? 'agenda'}
+          .value=${this._config.default_view ?? (this._config.layout === 'mobile' ? 'multiday' : 'agenda')}
           .configKey=${'default_view'}
           @value-changed=${this._valueChanged}
         ></ha-selector>
@@ -199,9 +331,10 @@ export class DaylightCalendarCardEditor extends LitElement {
           .selector=${{ select: { multiple: true, options: [
             { value: 'agenda',   label: 'Agenda' },
             { value: 'multiday', label: 'Multi-Day' },
+            { value: 'list',     label: 'List (one day)' },
             { value: 'month',    label: 'Month' },
           ]}}}
-          .value=${this._config.enabled_views ?? ['agenda', 'multiday', 'month']}
+          .value=${this._config.enabled_views ?? (this._config.layout === 'mobile' ? ['multiday', 'list'] : ['agenda', 'multiday', 'month'])}
           .configKey=${'enabled_views'}
           @value-changed=${this._valueChanged}
         ></ha-selector>
@@ -221,7 +354,7 @@ export class DaylightCalendarCardEditor extends LitElement {
           .hass=${this.hass}
           .label=${'Multi-Day Columns'}
           .selector=${{ number: { min: 1, max: 7, step: 1, mode: 'box' } }}
-          .value=${this._config.multi_day_count ?? 5}
+          .value=${this._config.multi_day_count ?? (this._config.layout === 'mobile' ? 1 : 5)}
           .configKey=${'multi_day_count'}
           @value-changed=${this._valueChanged}
         ></ha-selector>
@@ -401,9 +534,11 @@ export class DaylightCalendarCardEditor extends LitElement {
             <!-- Grid Height -->
             <ha-selector
               .hass=${this.hass}
-              .label=${'Grid Height (px)'}
+              .label=${'Maximum Card Height (px)'}
+              .helper=${'Longer days scroll inside the card. Month view ignores it. Leave empty for no limit.'}
+              .required=${false}
               .selector=${{ number: { min: 200, max: 1200, step: 50, mode: 'box' } }}
-              .value=${this._config.grid_height ?? 500}
+              .value=${this._config.grid_height}
               .configKey=${'grid_height'}
               @value-changed=${this._valueChanged}
             ></ha-selector>
@@ -413,7 +548,7 @@ export class DaylightCalendarCardEditor extends LitElement {
               .hass=${this.hass}
               .label=${'Pixels Per Hour'}
               .selector=${{ number: { min: 40, max: 120, step: 5, mode: 'slider' } }}
-              .value=${this._config.pixels_per_hour ?? 60}
+              .value=${this._config.pixels_per_hour ?? (this._config.layout === 'mobile' ? 52 : 60)}
               .configKey=${'pixels_per_hour'}
               @value-changed=${this._valueChanged}
             ></ha-selector>

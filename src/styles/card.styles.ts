@@ -230,6 +230,145 @@ export const cardStyles = css`
     font-style: italic;
   }
 
+  /* --- height limit (grid_height) --- */
+
+  ha-card.capped {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  .capped > * {
+    flex-shrink: 0;
+  }
+
+  .capped > .content {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* --- mobile layout --- */
+
+  ha-card.mobile {
+    padding: 12px;
+  }
+
+  .mobile .content {
+    min-height: 120px;
+    touch-action: pan-y; /* sideways swipes change the day */
+  }
+
+  .mobile.capped .content {
+    min-height: 0;
+  }
+
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 8px;
+  }
+
+  .mobile-title {
+    flex: 1;
+    min-width: 0;
+    padding-left: 4px;
+  }
+
+  .mobile-title-main {
+    font-size: calc(1.4em * var(--daylight-font-scale, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--primary-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-title-sub {
+    font-size: calc(0.9em * var(--daylight-font-scale, 1));
+    color: var(--secondary-text-color);
+  }
+
+  .mobile-header button {
+    flex-shrink: 0;
+    height: 40px;
+    border: none;
+    border-radius: 20px;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mobile-header .step {
+    width: 40px;
+    padding: 0;
+  }
+
+  .mobile-header .today-button {
+    padding: 0 14px;
+    font-size: calc(0.9em * var(--daylight-font-scale, 1));
+    font-weight: 500;
+    background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
+  }
+
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .mobile-bar .legend {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mobile-bar .legend::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-bar .legend-item {
+    flex-shrink: 0;
+    padding: 8px 12px;
+  }
+
+  .mobile-bar .legend-overflow-pill {
+    flex-shrink: 0;
+    margin-left: 0;
+    padding: 8px 10px 8px 8px;
+  }
+
+  .mobile-bar .view-toggle {
+    width: auto;
+    border-radius: 10px;
+  }
+
+  .mobile-bar .view-toggle button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .mobile-bar .view-toggle ha-icon {
+    --mdc-icon-size: 20px;
+  }
+
   @media (max-width: 460px) {
     .header-nav {
       order: 1;

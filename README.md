@@ -83,6 +83,16 @@ To merge and unmerge from the calendar itself, create a **Local to-do** list jus
 
 Choices apply on every device and for every user who can edit the list. Each one is a readable list item; delete or check it off to undo it.
 
+### Mobile Layout
+
+`layout: mobile` fits the card to a phone: a compact header with icon buttons, a legend that scrolls sideways, swiping between days, and an hour grid that runs only from the day's first event to its last. The `list` view shows one day as large text with finished events dimmed.
+
+### Auto-advance
+
+With `auto_advance: true` the card shows tomorrow as soon as today's last event ends. A day with no events, or only all-day ones, is done at 5 PM (`empty_day_advance_hour`). Calendars turned off in the legend don't count.
+
+It won't change days while you're using the card. **Today** takes you back and stays there until midnight, or until you've been away for 5 minutes.
+
 ### Event Detail Popover
 
 Click any event to see full details — date, time, location, description, and which calendar it belongs to.
@@ -142,11 +152,16 @@ entities:
   - calendar.work
 
 # Views
-default_view: agenda          # agenda | multiday | month
+layout: default               # default | mobile
+default_view: agenda          # agenda | multiday | list | month
 enabled_views:                # which views appear in the toggle
   - agenda
   - multiday
   - month
+
+# Move on when the day is done
+auto_advance: false           # show the next day once today's last event ends
+empty_day_advance_hour: 17    # when a day without timed events counts as done
 
 # Agenda view
 agenda_days: 7                # 1–30, default: 7
@@ -185,7 +200,7 @@ show_current_time: true       # "now" indicator line
 refresh_interval: 5           # minutes between event reloads / day-advance checks, 0 disables
 
 # Advanced (time grid)
-grid_height: 500              # max height in px (200–1200)
+grid_height: 500              # max height of the whole card in px, omit for no limit
 pixels_per_hour: 60           # vertical density (40–120)
 hour_start: 7                 # fixed start hour (0–23), omit for auto
 hour_end: 20                  # fixed end hour (1–24), omit for auto
@@ -196,10 +211,13 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entities` | list | **required** | Calendar entity IDs |
-| `default_view` | string | `agenda` | Starting view: `agenda`, `multiday`, or `month` |
-| `enabled_views` | list | all three | Which views to show in the toggle |
+| `layout` | string | `default` | `mobile` for phones, see [Mobile layout](#mobile-layout) |
+| `default_view` | string | `agenda` | Starting view: `agenda`, `multiday`, `list` (one day), or `month`. Mobile layout: the first enabled view |
+| `enabled_views` | list | `agenda`, `multiday`, `month` | Which views to show in the toggle. Mobile layout: `multiday`, `list` |
+| `auto_advance` | boolean | `false` | Show the next day once today is done, see [Auto-advance](#auto-advance) |
+| `empty_day_advance_hour` | number | `17` | Hour (0–24) at which a day without timed events counts as done |
 | `agenda_days` | number | `7` | Number of days in Agenda view |
-| `multi_day_count` | number | `5` | Number of day columns in Multi-Day view |
+| `multi_day_count` | number | `5` | Number of day columns in Multi-Day view. Mobile layout: `1` |
 | `color_palette` | string | `daylight` | `daylight` for curated palette, `ha` for entity/theme colors |
 | `show_legend` | boolean | `true` | Show the calendar legend |
 | `show_all_day` | boolean | `true` | Show all-day events in Multi-Day headers |
@@ -210,8 +228,8 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | `calendar_persons` | map | none | `calendar: person entity`, shows the person's photo on the calendar's events |
 | `font_scale` | number | `1` | Text size multiplier (0.8–2.0) |
 | `refresh_interval` | number | `5` | Minutes between event reloads / day-advance checks. `0` disables |
-| `grid_height` | number | `500` | Max height of the time grid in pixels |
-| `pixels_per_hour` | number | `60` | Vertical pixels per hour in the time grid |
+| `grid_height` | number | none | Max height of the whole card in pixels, except in Month view. Without it, the time grid alone is limited to 500 (no limit in the mobile layout) |
+| `pixels_per_hour` | number | `60` | Vertical pixels per hour in the time grid. Mobile layout: `52` |
 | `hour_start` | number | auto | Fixed start hour for the time grid |
 | `hour_end` | number | auto | Fixed end hour for the time grid |
 

@@ -2,7 +2,7 @@ import { type HomeAssistant } from './ha-types';
 
 export type { HomeAssistant };
 
-export type ViewType = 'agenda' | 'multiday' | 'month';
+export type ViewType = 'agenda' | 'multiday' | 'month' | 'list';
 
 /** Two calendars that list the same appointments under different names. */
 export interface MergeCalendarsConfig {
@@ -18,12 +18,18 @@ export interface DaylightCardConfig {
   entities: string[];
   default_view?: ViewType;
   enabled_views?: ViewType[];
+  // 'mobile': compact header, swiping, and an hour grid trimmed to the day's events
+  layout?: 'default' | 'mobile';
+  // Show the next day once today's last event has ended
+  auto_advance?: boolean;
+  // Hour (0-24) at which a day without timed events counts as over. Default 17.
+  empty_day_advance_hour?: number;
   // Agenda
   agenda_days?: number;
   // Multi-day
   multi_day_count?: number;
   // Time grid
-  grid_height?: number;
+  grid_height?: number; // maximum height of the whole card, except in month view
   pixels_per_hour?: number;
   hour_start?: number;
   hour_end?: number;

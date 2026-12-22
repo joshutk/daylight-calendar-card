@@ -23,6 +23,10 @@ export class DaylightAgendaView extends LitElement {
   @property({ attribute: false }) referenceDate: Date = new Date();
   @property({ type: Number }) days = 7;
   @property({ attribute: false }) selectedIds: string[] = [];
+  /** One day as a plain list: larger text, finished events dimmed, no day heading. */
+  @property({ type: Boolean, reflect: true }) single = false;
+  /** Changes every minute, to dim events as they finish. */
+  @property({ type: Number, attribute: false }) minute = 0;
 
   private _buildSections(): DaySection[] {
     const ref = new Date(this.referenceDate);
@@ -96,7 +100,7 @@ export class DaylightAgendaView extends LitElement {
   private _renderEvent(ev: ProcessedEvent) {
     return html`
       <div
-        class="agenda-event ${this.selectedIds.includes(ev.id) ? 'selected' : ''}"
+        class="agenda-event ${this.selectedIds.includes(ev.id) ? 'selected' : ''} ${this.single && ev.end.getTime() <= Date.now() ? 'done' : ''}"
         .daylightEvent=${ev}
         @click=${() => this._fireClick(ev)}
       >
@@ -118,16 +122,18 @@ export class DaylightAgendaView extends LitElement {
     const hasAnyEvents = sections.some(s => s.allDay.length > 0 || s.timed.length > 0);
 
     if (!hasAnyEvents) {
-      return html`<div class="no-events">No upcoming events</div>`;
+      return html`<div class="no-events">${this.single ? 'No events' : 'No upcoming events'}</div>`;
     }
 
     return html`
       <div class="agenda-container">
         ${repeat(sections, s => s.date.toISOString(), section => html`
           <div class="day-section ${section.isToday ? 'today' : ''}">
-            <div class="day-header">
-              <span class="day-label ${section.isToday ? 'today' : ''}">${section.label}</span>
-            </div>
+            ${this.single ? nothing : html`
+              <div class="day-header">
+                <span class="day-label ${section.isToday ? 'today' : ''}">${section.label}</span>
+              </div>
+            `}
             ${section.allDay.length > 0 || section.timed.length > 0
               ? html`
                 <div class="day-events">
