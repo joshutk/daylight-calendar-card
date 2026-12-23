@@ -50,6 +50,8 @@ export class DaylightTimeGrid extends LitElement {
   /** Changes every minute, to move the now line. */
   @property({ type: Number, attribute: false }) minute = 0;
   @property({ type: Number }) pixelsPerHour = DEFAULT_PIXELS_PER_HOUR;
+  /** The card's font_scale: larger text needs a taller tile for two lines */
+  @property({ type: Number }) fontScale = 1;
   @property({ type: Number, attribute: false }) hourStart?: number;
   @property({ type: Number, attribute: false }) hourEnd?: number;
 
@@ -446,7 +448,7 @@ export class DaylightTimeGrid extends LitElement {
           .event=${ev}
           .daylightEvent=${ev}
           ?selected=${this.selectedIds.includes(ev.id)}
-          ?compact=${height < 48}
+          ?compact=${height < 48 * Math.max(this.fontScale, 1)}
         ></daylight-event-tile>
       </div>
     `;

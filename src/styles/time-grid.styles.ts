@@ -3,6 +3,8 @@ import { css } from 'lit';
 export const timeGridStyles = css`
   :host {
     display: block;
+    /* 8px gap + room for "12 PM" at the chosen text size */
+    --axis-width: calc(8px + 42px * max(1, var(--daylight-font-scale, 1)));
   }
 
   .grid-wrapper {
@@ -56,8 +58,8 @@ export const timeGridStyles = css`
   /* Time axis (left column) */
   .time-axis {
     position: relative;
-    width: 50px;
-    min-width: 50px;
+    width: var(--axis-width);
+    min-width: var(--axis-width);
   }
 
   .time-label {
@@ -100,8 +102,8 @@ export const timeGridStyles = css`
   }
 
   .time-axis-spacer {
-    width: 50px;
-    min-width: 50px;
+    width: var(--axis-width);
+    min-width: var(--axis-width);
     flex-shrink: 0;
   }
 

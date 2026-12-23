@@ -60,14 +60,27 @@ export const eventTileStyles = css`
 
   .compact-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
     min-width: 0;
+    flex-shrink: 0;
+  }
+
+  /* One line tall: when the title would get under 5em, the time wraps out of sight */
+  .compact-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    flex: 1;
+    min-width: 0;
+    height: calc(1.3 * 0.82em * var(--daylight-font-scale, 1));
+    line-height: calc(1.3 * 0.82em * var(--daylight-font-scale, 1));
     overflow: hidden;
   }
 
-  .compact-row .title {
-    flex-shrink: 1;
+  .compact-text .title {
+    flex: 1 1 5em;
     min-width: 0;
   }
 
@@ -103,7 +116,6 @@ export const eventTileStyles = css`
     width: calc(14px * var(--daylight-font-scale, 1));
     height: calc(14px * var(--daylight-font-scale, 1));
     margin-left: 0;
-    align-self: center;
   }
 
   .calendar-dots {

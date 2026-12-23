@@ -74,8 +74,10 @@ export class DaylightEventTile extends LitElement {
         ${this.compact
           ? html`
               <div class="compact-row">
-                <span class="title">${this.event.summary}</span>
-                <span class="compact-time">${shortTimeRange(this.event.start, this.event.end)}</span>
+                <div class="compact-text">
+                  <span class="title">${this.event.summary}</span>
+                  <span class="compact-time">${shortTimeRange(this.event.start, this.event.end)}</span>
+                </div>
                 ${mergedIcon}
               </div>
             `

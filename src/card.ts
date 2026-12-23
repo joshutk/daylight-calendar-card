@@ -1007,6 +1007,7 @@ export class DaylightCalendarCard extends LitElement {
         ?fill=${capped}
         ?full=${mobile && !capped}
         .pixelsPerHour=${this._config.pixels_per_hour ?? (mobile ? 52 : 60)}
+        .fontScale=${Number(this._config.font_scale ?? 1)}
         .hourStart=${this._config.hour_start}
         .hourEnd=${this._config.hour_end}
         @tile-click=${this._onTileClick}
