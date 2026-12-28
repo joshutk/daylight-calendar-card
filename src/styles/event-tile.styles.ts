@@ -3,7 +3,7 @@ import { css } from 'lit';
 export const eventTileStyles = css`
   :host {
     display: block;
-    background: var(--card-background-color, #fff);
+    background: var(--ha-card-background, var(--card-background-color, #fff));
     border-radius: 8px;
   }
 

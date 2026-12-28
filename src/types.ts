@@ -13,6 +13,14 @@ export interface MergeCalendarsConfig {
   rules_list?: string; // to-do list that stores choices made from the calendar
 }
 
+/** A calendar with one entry a day, such as a school lunch menu, shown as a line in the agenda and list views. */
+export interface DailyMenuConfig {
+  calendar: string;
+  detail?: string; // label of the description line to show after the title, e.g. "Sides"
+  position?: 'top' | 'bottom'; // default top
+  icon?: string; // default mdi:silverware-fork-knife
+}
+
 export interface DaylightCardConfig {
   type: string;
   entities: string[];
@@ -26,6 +34,9 @@ export interface DaylightCardConfig {
   empty_day_advance_hour?: number;
   // Agenda
   agenda_days?: number;
+  // Calendars that each get their own column in the agenda and list views
+  agenda_columns?: string[];
+  daily_menu?: DailyMenuConfig;
   // Multi-day
   multi_day_count?: number;
   // Time grid
@@ -61,6 +72,14 @@ export interface CalendarAvatar {
   initial: string;       // first letter of calendar name
   color: string;         // calendar color
   pictureUrl?: string;   // HA person entity picture, if mapped
+}
+
+/** One person's column in the agenda and list views. */
+export interface AgendaColumn {
+  entity: string;
+  name: string;
+  color: string;
+  calendars: string[]; // the calendar itself plus the ones linked to it
 }
 
 export interface CalendarEventDateTime {

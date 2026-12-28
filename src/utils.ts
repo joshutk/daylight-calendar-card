@@ -45,6 +45,26 @@ export function formatTimeRange(start: Date, end: Date): string {
   return `${formatTime(start)} – ${formatTime(end)}`;
 }
 
+/** Like formatTimeRange, but says AM/PM once when both ends share it. */
+export function formatShortTimeRange(start: Date, end: Date): string {
+  if (start.toDateString() !== end.toDateString()) return formatTimeRange(start, end);
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).formatRange(start, end);
+}
+
+/** The text after "Label:" on its own line of a description, which may be HTML. */
+export function descriptionLine(description: string | undefined, label: string | undefined): string {
+  const wanted = label?.trim().replace(/:$/, '').toLowerCase();
+  if (!description || !wanted) return '';
+  const text = new DOMParser()
+    .parseFromString(description.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, '\n'), 'text/html')
+    .body.textContent ?? '';
+  for (const line of text.split('\n')) {
+    const colon = line.indexOf(':');
+    if (colon > 0 && line.slice(0, colon).trim().toLowerCase() === wanted) return line.slice(colon + 1).trim();
+  }
+  return '';
+}
+
 export function formatDayHeader(date: Date): string {
   if (isToday(date)) return 'Today';
   if (isTomorrow(date)) return 'Tomorrow';

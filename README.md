@@ -83,6 +83,14 @@ To merge and unmerge from the calendar itself, create a **Local to-do** list jus
 
 Choices apply on every device and for every user who can edit the list. Each one is a readable list item; delete or check it off to undo it.
 
+### Side-by-side Agenda
+
+List two or more calendars in `agenda_columns` to give each its own column in the Agenda and List views. An event on several of them appears in each one's column, and linked calendars share their leader's column. Other calendars' all-day events go above the columns and their timed events below. Switching a calendar off in the legend removes its column. With fewer than two columns, or not enough width, the view is a single list.
+
+### Daily Menu
+
+`daily_menu` adds one line per day to the Agenda and List views from a calendar with one entry a day, such as a school lunch menu. The event title is the dish. `detail` names a line in the event description to show after it: with `detail: Sides`, a description line reading `Sides: Carrots, Peaches` shows as "Carrots, Peaches". Set `position` to `top` or `bottom` of the day. The calendar doesn't need to be in `entities`.
+
 ### Mobile Layout
 
 `layout: mobile` fits the card to a phone: a compact header with icon buttons, a legend that scrolls sideways, swiping between days, and an hour grid that runs only from the day's first event to its last. The `list` view shows one day as large text with finished events dimmed.
@@ -165,6 +173,13 @@ empty_day_advance_hour: 17    # when a day without timed events counts as done
 
 # Agenda view
 agenda_days: 7                # 1–30, default: 7
+agenda_columns:               # optional: a column each, side by side
+  - calendar.sam
+  - calendar.alex
+daily_menu:                   # optional: a line per day, e.g. school lunch
+  calendar: calendar.school_lunch
+  detail: Sides               # description line to show after the title
+  position: top               # top | bottom
 
 # Multi-day view
 multi_day_count: 5            # 1–7, default: 5
@@ -217,6 +232,8 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | `auto_advance` | boolean | `false` | Show the next day once today is done, see [Auto-advance](#auto-advance) |
 | `empty_day_advance_hour` | number | `17` | Hour (0–24) at which a day without timed events counts as done |
 | `agenda_days` | number | `7` | Number of days in Agenda view |
+| `agenda_columns` | list | none | Two or more calendars that each get a column, see [Side-by-side agenda](#side-by-side-agenda) |
+| `daily_menu` | object | none | `calendar`, `detail`, `position` and `icon`, see [Daily menu](#daily-menu) |
 | `multi_day_count` | number | `5` | Number of day columns in Multi-Day view. Mobile layout: `1` |
 | `color_palette` | string | `daylight` | `daylight` for curated palette, `ha` for entity/theme colors |
 | `show_legend` | boolean | `true` | Show the calendar legend |

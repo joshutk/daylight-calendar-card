@@ -39,8 +39,8 @@ export const cardStyles = css`
     background: none;
     border: none;
     cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
     color: var(--primary-text-color);
     font-size: calc(0.95em * var(--daylight-font-scale, 1));
   }
@@ -53,7 +53,7 @@ export const cardStyles = css`
     display: flex;
     gap: 2px;
     background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
-    border-radius: 6px;
+    border-radius: 20px;
     padding: 2px;
     flex-shrink: 0;
   }
@@ -62,15 +62,15 @@ export const cardStyles = css`
     background: none;
     border: none;
     cursor: pointer;
-    padding: 4px 10px;
-    border-radius: 4px;
+    padding: 4px 12px;
+    border-radius: 20px;
     font-size: calc(0.85em * var(--daylight-font-scale, 1));
     color: var(--secondary-text-color);
     transition: background 0.15s, color 0.15s;
   }
 
   .view-toggle button.active {
-    background: var(--card-background-color, #fff);
+    background: color-mix(in srgb, var(--primary-text-color, #212121) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     color: var(--primary-text-color);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
@@ -352,7 +352,6 @@ export const cardStyles = css`
 
   .mobile-bar .view-toggle {
     width: auto;
-    border-radius: 10px;
   }
 
   .mobile-bar .view-toggle button {
@@ -362,7 +361,6 @@ export const cardStyles = css`
     width: 38px;
     height: 34px;
     padding: 0;
-    border-radius: 8px;
   }
 
   .mobile-bar .view-toggle ha-icon {

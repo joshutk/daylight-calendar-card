@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { HomeAssistant, DaylightCardConfig, MergeCalendarsConfig } from './types';
+import type { HomeAssistant, DaylightCardConfig, MergeCalendarsConfig, DailyMenuConfig } from './types';
 
 @customElement('daylight-calendar-card-editor')
 export class DaylightCalendarCardEditor extends LitElement {
@@ -195,6 +195,22 @@ export class DaylightCalendarCardEditor extends LitElement {
     );
   }
 
+  private _menuChanged(key: keyof DailyMenuConfig, ev: CustomEvent): void {
+    ev.stopPropagation();
+    if (!this._config) return;
+    const { value } = ev.detail;
+    const newConfig = { ...this._config };
+    if (key === 'calendar' && !value) {
+      delete newConfig.daily_menu;
+    } else {
+      const menu = { ...this._config.daily_menu } as DailyMenuConfig;
+      if (value) (menu as unknown as Record<string, unknown>)[key] = value;
+      else delete menu[key];
+      newConfig.daily_menu = menu;
+    }
+    this._emit(newConfig);
+  }
+
   protected render() {
     if (!this._config || !this.hass) return nothing;
 
@@ -349,6 +365,18 @@ export class DaylightCalendarCardEditor extends LitElement {
           @value-changed=${this._valueChanged}
         ></ha-selector>
 
+        <!-- Agenda Columns -->
+        <ha-selector
+          .hass=${this.hass}
+          .label=${'Side-by-Side Calendars'}
+          .helper=${'Pick two or more to give each its own column in the Agenda and List views. Events from other calendars are listed below the columns, all-day ones above.'}
+          .selector=${{ entity: { multiple: true, domain: 'calendar', include_entities: this._config.entities } }}
+          .value=${this._config.agenda_columns ?? []}
+          .required=${false}
+          .configKey=${'agenda_columns'}
+          @value-changed=${this._valueChanged}
+        ></ha-selector>
+
         <!-- Multi-Day Column Count -->
         <ha-selector
           .hass=${this.hass}
@@ -410,6 +438,50 @@ export class DaylightCalendarCardEditor extends LitElement {
           .configKey=${'refresh_interval'}
           @value-changed=${this._valueChanged}
         ></ha-selector>
+
+        <!-- Daily Menu -->
+        <ha-expansion-panel .header=${'Daily Menu'} .outlined=${true}>
+          <div class="panel-content">
+            <div class="helper">One line per day in the Agenda and List views, from a calendar such as a school lunch menu. It doesn't need to be in Calendar Entities.</div>
+            <ha-selector
+              .hass=${this.hass}
+              .label=${'Menu Calendar'}
+              .selector=${{ entity: { domain: 'calendar' } }}
+              .value=${this._config.daily_menu?.calendar}
+              .required=${false}
+              @value-changed=${(e: CustomEvent) => this._menuChanged('calendar', e)}
+            ></ha-selector>
+            ${this._config.daily_menu?.calendar ? html`
+              <ha-selector
+                .hass=${this.hass}
+                .label=${'Detail From the Description'}
+                .helper=${'The label of a line in the event description, e.g. Sides. Leave empty for just the title.'}
+                .selector=${{ text: {} }}
+                .value=${this._config.daily_menu.detail ?? ''}
+                .required=${false}
+                @value-changed=${(e: CustomEvent) => this._menuChanged('detail', e)}
+              ></ha-selector>
+              <ha-selector
+                .hass=${this.hass}
+                .label=${'Position in the Day'}
+                .selector=${{ select: { mode: 'dropdown', options: [
+                  { value: 'top', label: 'Top' },
+                  { value: 'bottom', label: 'Bottom' },
+                ]}}}
+                .value=${this._config.daily_menu.position ?? 'top'}
+                @value-changed=${(e: CustomEvent) => this._menuChanged('position', e)}
+              ></ha-selector>
+              <ha-selector
+                .hass=${this.hass}
+                .label=${'Icon'}
+                .selector=${{ icon: {} }}
+                .value=${this._config.daily_menu.icon ?? 'mdi:silverware-fork-knife'}
+                .required=${false}
+                @value-changed=${(e: CustomEvent) => this._menuChanged('icon', e)}
+              ></ha-selector>
+            ` : nothing}
+          </div>
+        </ha-expansion-panel>
 
         <!-- Merge Duplicate Appointments -->
         <ha-expansion-panel .header=${'Merge Duplicate Appointments'} .outlined=${true}>

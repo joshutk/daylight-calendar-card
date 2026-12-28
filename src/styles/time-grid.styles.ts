@@ -137,7 +137,7 @@ export const timeGridStyles = css`
 
   .all-day-span-chip {
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: calc(0.82em * var(--daylight-font-scale, 1));
     font-weight: 500;
     color: var(--primary-text-color);

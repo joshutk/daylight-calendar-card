@@ -1,7 +1,7 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { cardStyles } from './styles/card.styles';
-import type { HomeAssistant, DaylightCardConfig, ViewType, CalendarEvent, ProcessedEvent, CalendarAvatar } from './types';
+import type { HomeAssistant, DaylightCardConfig, ViewType, CalendarEvent, ProcessedEvent, CalendarAvatar, AgendaColumn } from './types';
 import { getCalendarColor, resolveHaColor, DAYLIGHT_ACCENT } from './colors';
 import { formatRule, isOnce, parseRule, supersededBy, type MergeRule, type MergeRuleKind, type TodoItem } from './merge-rules';
 import { formatTime } from './utils';
@@ -86,6 +86,7 @@ export class DaylightCalendarCard extends LitElement {
   private _eventsByEntity = new Map<string, ProcessedEvent[]>();
   /** Everything loaded; may reach a day past what's on screen. */
   private _allEvents: ProcessedEvent[] = [];
+  @state() private _menuEvents: ProcessedEvent[] = [];
   private _loadedRange?: DateRange & { entities: string };
   /** Today's events, kept even while another day is on screen. */
   private _today?: { key: string; events: ProcessedEvent[]; incomplete: boolean };
@@ -201,6 +202,19 @@ export class DaylightCalendarCard extends LitElement {
     return this._config?.agenda_days ?? 7;
   }
 
+  /** Columns for the agenda and list views, without calendars switched off in the legend. */
+  private _getAgendaColumns(): AgendaColumn[] {
+    const { entities, agenda_columns: wanted, linked_calendars: linked } = this._config;
+    return [...new Set(wanted ?? [])]
+      .filter(entity => entities.includes(entity) && !this._hiddenCalendars.has(entity))
+      .map(entity => ({
+        entity,
+        name: this._getCalendarName(entity),
+        color: getCalendarColor(entity, entities.indexOf(entity), this._getPalette(), this._haColors),
+        calendars: [entity, ...(linked?.[entity] ?? [])],
+      }));
+  }
+
   private _getMultiDayCount(): number {
     return this._config?.multi_day_count ?? (this._isMobile() ? 1 : 5);
   }
@@ -262,10 +276,16 @@ export class DaylightCalendarCard extends LitElement {
     return { start: addDays(start, -1), end: addDays(end, 1) };
   }
 
+  /** The card's calendars, plus the menu calendar when it isn't one of them. */
+  private _getFetchList(): string[] {
+    const menu = this._config.daily_menu?.calendar;
+    return [...new Set([...this._config.entities, ...(menu ? [menu] : [])])];
+  }
+
   private _isLoaded(range: DateRange): boolean {
     const loaded = this._loadedRange;
     return !!loaded
-      && loaded.entities === this._config?.entities.join('|')
+      && loaded.entities === this._getFetchList().join('|')
       && loaded.start <= range.start
       && loaded.end >= range.end;
   }
@@ -274,7 +294,7 @@ export class DaylightCalendarCard extends LitElement {
     if (!this._hass || !this._config) return;
     this._hasFetched = true;
     const fetchId = ++this._fetchId;
-    const entities = this._config.entities;
+    const entities = this._getFetchList();
     const { start, end } = this._getFetchRange();
     const key = [start.toISOString(), end.toISOString(), ...entities].join('|');
 
@@ -357,7 +377,8 @@ export class DaylightCalendarCard extends LitElement {
     };
     this._loadedKey = key;
     this._eventsByEntity = next;
-    this._allEvents = entities.flatMap(entityId => next.get(entityId) ?? []);
+    this._allEvents = this._config.entities.flatMap(entityId => next.get(entityId) ?? []);
+    this._menuEvents = next.get(this._config.daily_menu?.calendar ?? '') ?? [];
     this._rememberToday({ start, end }, failed.length > 0);
     this._autoFollow(); // before showing anything, so a finished day never flashes by
     this._applyFiltersAndProcess();
@@ -976,11 +997,16 @@ export class DaylightCalendarCard extends LitElement {
 
     if (this._currentView === 'agenda' || this._currentView === 'list') {
       const single = this._currentView === 'list';
+      const menu = this._config.daily_menu;
       return html`
         <daylight-agenda-view
-          .events=${this._processedEvents}
+          .events=${menu ? this._processedEvents.filter(ev => ev.calendarEntity !== menu.calendar) : this._processedEvents}
+          .menu=${menu}
+          .menuEvents=${this._menuEvents}
           .referenceDate=${this._referenceDate}
           .days=${single ? 1 : this._getAgendaDays()}
+          .columns=${this._getAgendaColumns()}
+          .fontScale=${Number(this._config.font_scale ?? 1)}
           .minute=${this._minute}
           ?single=${single}
           .selectedIds=${this._selected.map(ev => ev.id)}
