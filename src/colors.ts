@@ -1,3 +1,5 @@
+import type { HomeAssistant } from './ha-types';
+
 // Daylight-inspired default palette
 const DEFAULT_PALETTE = [
   '#E8858A', // coral pink
@@ -142,4 +144,22 @@ export function stripeBackground(colors: string[]): string {
     })
     .join(', ');
   return `repeating-linear-gradient(135deg, ${stops})`;
+}
+
+/** Each calendar's color from HA's entity registry. Needs an admin account; others get none. */
+export async function loadHaColors(hass: HomeAssistant, entities: string[]): Promise<Record<string, string>> {
+  const colors: Record<string, string> = {};
+  await Promise.all(entities.map(async (entityId) => {
+    try {
+      const entry = await hass.callWS<{ options?: { calendar?: { color?: string } } }>({
+        type: 'config/entity_registry/get',
+        entity_id: entityId,
+      });
+      const raw = entry?.options?.calendar?.color;
+      if (raw) colors[entityId] = resolveHaColor(raw);
+    } catch {
+      // This calendar keeps its Daylight color
+    }
+  }));
+  return colors;
 }

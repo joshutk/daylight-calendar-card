@@ -230,7 +230,7 @@ export const agendaViewStyles = css`
     min-width: 0;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
     overflow: hidden;
     font-size: calc(0.9em * var(--daylight-font-scale, 1));
     line-height: 1.3;

@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { cardStyles } from './styles/card.styles';
 import type { HomeAssistant, DaylightCardConfig, ViewType, CalendarEvent, ProcessedEvent, CalendarAvatar, AgendaColumn } from './types';
-import { getCalendarColor, resolveHaColor, DAYLIGHT_ACCENT } from './colors';
+import { getCalendarColor, loadHaColors, DAYLIGHT_ACCENT } from './colors';
 import { formatRule, isOnce, parseRule, supersededBy, type MergeRule, type MergeRuleKind, type TodoItem } from './merge-rules';
 import { formatTime } from './utils';
 import { processEvents } from './event-processor';
@@ -133,12 +133,14 @@ export class DaylightCalendarCard extends LitElement {
 
   // HA card lifecycle
   setConfig(config: DaylightCardConfig): void {
-    if (!config.entities || config.entities.length === 0) {
+    if (!config.entities) {
       throw new Error('Please define at least one calendar entity');
     }
     const entities = Array.isArray(config.entities)
       ? config.entities
       : [config.entities];
+    // A calendar added while editing needs its color looked up too
+    if (this._config?.entities.join() !== entities.join()) this._haColorsPromise = undefined;
     this._config = { ...config, entities };
     // Normalize legacy/invalid view values
     const VIEW_ALIASES: Record<string, ViewType> = { week: 'multiday', '5day': 'multiday', day: 'agenda' };
@@ -161,9 +163,10 @@ export class DaylightCalendarCard extends LitElement {
     return this._currentView === 'month' ? 8 : 5;
   }
 
-  static getStubConfig(): Record<string, unknown> {
+  /** A newly added card starts with the calendars you have, ready to trim down. */
+  static getStubConfig(hass?: HomeAssistant): Record<string, unknown> {
     return {
-      entities: [],
+      entities: Object.keys(hass?.states ?? {}).filter(id => id.startsWith('calendar.')).slice(0, 4),
       default_view: 'agenda',
     };
   }
@@ -294,6 +297,10 @@ export class DaylightCalendarCard extends LitElement {
     if (!this._hass || !this._config) return;
     this._hasFetched = true;
     const fetchId = ++this._fetchId;
+    if (this._config.entities.length === 0) {
+      this._loading = false;
+      return;
+    }
     const entities = this._getFetchList();
     const { start, end } = this._getFetchRange();
     const key = [start.toISOString(), end.toISOString(), ...entities].join('|');
@@ -870,19 +877,7 @@ export class DaylightCalendarCard extends LitElement {
     if (this._getPalette() !== 'ha') return Promise.resolve();
     if (!this._haColorsPromise) {
       this._haColorsPromise = (async () => {
-        const colors: Record<string, string> = {};
-        await Promise.all(this._config.entities.map(async (entityId) => {
-          try {
-            const entry = await this.hass.callWS<{ options?: { calendar?: { color?: string } } }>({
-              type: 'config/entity_registry/get',
-              entity_id: entityId,
-            });
-            const raw = entry?.options?.calendar?.color;
-            if (raw) colors[entityId] = resolveHaColor(raw);
-          } catch {
-            // Fall back to the Daylight palette for this calendar.
-          }
-        }));
+        const colors = await loadHaColors(this.hass, this._config.entities);
         this._haColors = colors;
       })();
     }
@@ -1002,7 +997,7 @@ export class DaylightCalendarCard extends LitElement {
         <daylight-agenda-view
           .events=${menu ? this._processedEvents.filter(ev => ev.calendarEntity !== menu.calendar) : this._processedEvents}
           .menu=${menu}
-          .menuEvents=${this._menuEvents}
+          .menuEvents=${menu && !this._hiddenCalendars.has(menu.calendar) ? this._menuEvents : []}
           .referenceDate=${this._referenceDate}
           .days=${single ? 1 : this._getAgendaDays()}
           .columns=${this._getAgendaColumns()}
@@ -1242,7 +1237,9 @@ export class DaylightCalendarCard extends LitElement {
           @touchend=${{ handleEvent: (e: TouchEvent) => this._onTouchEnd(e), passive: true }}
           @click=${{ handleEvent: (e: Event) => this._onClickCapture(e), capture: true }}
         >
-          ${this._error
+          ${this._config.entities.length === 0
+            ? html`<div class="placeholder">Add a calendar in this card's settings</div>`
+            : this._error
             ? html`<div class="placeholder" style="color: var(--error-color, #db4437);">${this._error}</div>`
             : this._loading
               ? html`<div class="placeholder">Loading...</div>`

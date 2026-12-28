@@ -5,7 +5,7 @@ import { agendaViewStyles } from './styles/agenda-view.styles';
 import type { AgendaColumn, DailyMenuConfig, ProcessedEvent } from './types';
 import { pastelBackground, stripeBackground } from './colors';
 import { ICON_MERGED } from './icons';
-import { isToday, formatTimeRange, formatShortTimeRange, formatDayHeader, descriptionLine } from './utils';
+import { isToday, formatTimeRange, formatShortTimeRange, formatDayHeader, descriptionDetail } from './utils';
 
 /** Narrowest useful column, before font scaling. Below this the view is one list. */
 const MIN_COLUMN_WIDTH = 78;
@@ -259,7 +259,7 @@ export class DaylightAgendaView extends LitElement {
     return html`
       <div class="day-menu ${position}">
         ${repeat(section.menu, ev => ev.id, ev => {
-          const detail = descriptionLine(ev.description, this.menu?.detail);
+          const detail = descriptionDetail(ev.description, this.menu?.detail);
           return html`
             <div class="agenda-event menu-event" @click=${() => this._fireClick(ev)}>
               <ha-icon icon=${this.menu?.icon || 'mdi:silverware-fork-knife'}></ha-icon>

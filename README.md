@@ -34,7 +34,7 @@ Switch between views with the in-card toggle, or set a default in config.
 
 ### Visual Config Editor
 
-Full visual editor — no YAML required. Configure calendars, views, colors, and advanced time grid settings all from the UI.
+Full visual editor — no YAML required. Everything about a calendar is in its own row: open it to choose how it shows (regular events, its own column, or a menu line), whether it has a legend button, and what it turns on and off with. Drag rows to reorder. Views, look and updates have their own sections below, each showing its current settings while closed.
 
 <!-- Screenshot: Visual config editor -->
 ![Config Editor](https://via.placeholder.com/400x300?text=Config+Editor)
@@ -89,7 +89,7 @@ List two or more calendars in `agenda_columns` to give each its own column in th
 
 ### Daily Menu
 
-`daily_menu` adds one line per day to the Agenda and List views from a calendar with one entry a day, such as a school lunch menu. The event title is the dish. `detail` names a line in the event description to show after it: with `detail: Sides`, a description line reading `Sides: Carrots, Peaches` shows as "Carrots, Peaches". Set `position` to `top` or `bottom` of the day. The calendar doesn't need to be in `entities`.
+`daily_menu` adds one line per day to the Agenda and List views from a calendar with one entry a day, such as a school lunch menu. The event title is the dish. `detail` names a line in the event description to show after it: with `detail: Sides`, a description line reading `Sides: Carrots, Peaches` shows as "Carrots, Peaches". Give a list, such as `detail: [Sides, Option 2]`, to show several with their labels. Set `position` to `top` or `bottom` of the day. If the calendar is also in `entities`, its legend button hides and shows the menu.
 
 ### Mobile Layout
 
@@ -178,7 +178,7 @@ agenda_columns:               # optional: a column each, side by side
   - calendar.alex
 daily_menu:                   # optional: a line per day, e.g. school lunch
   calendar: calendar.school_lunch
-  detail: Sides               # description line to show after the title
+  detail: Sides               # description line to show after the title, or a list
   position: top               # top | bottom
 
 # Multi-day view
@@ -200,8 +200,6 @@ hidden_entities:              # events still show; no legend button (revealed by
 linked_calendars:             # turning off the first also turns off the listed ones
   calendar.practice:
     - calendar.billing
-calendar_persons:             # person photo on a calendar's events
-  calendar.personal: person.sam
 
 # Color
 color_palette: daylight       # daylight | ha
@@ -242,7 +240,6 @@ hour_end: 20                  # fixed end hour (1–24), omit for auto
 | `merge_calendars` | object | none | Merge matching events from a `primary` and `secondary` calendar, with optional `always` / `never` pair lists |
 | `hidden_entities` | list | none | Calendars whose events show but that get no legend button |
 | `linked_calendars` | map | none | `calendar: [other calendars]`. Toggling the first in the legend toggles the rest |
-| `calendar_persons` | map | none | `calendar: person entity`, shows the person's photo on the calendar's events |
 | `font_scale` | number | `1` | Text size multiplier (0.8–2.0) |
 | `refresh_interval` | number | `5` | Minutes between event reloads / day-advance checks. `0` disables |
 | `grid_height` | number | none | Max height of the whole card in pixels, except in Month view. Without it, the time grid alone is limited to 500 (no limit in the mobile layout) |

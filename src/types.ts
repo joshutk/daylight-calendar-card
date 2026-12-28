@@ -16,7 +16,7 @@ export interface MergeCalendarsConfig {
 /** A calendar with one entry a day, such as a school lunch menu, shown as a line in the agenda and list views. */
 export interface DailyMenuConfig {
   calendar: string;
-  detail?: string; // label of the description line to show after the title, e.g. "Sides"
+  detail?: string | string[]; // labels of the description lines to show after the title, e.g. "Sides"
   position?: 'top' | 'bottom'; // default top
   icon?: string; // default mdi:silverware-fork-knife
 }
